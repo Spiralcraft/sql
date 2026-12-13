@@ -13,6 +13,7 @@
 
   <property name="manifest.class.path" value="spiralcraft-core.jar spiralcraft-json.jar"/>
   <property name="depends.dir" location="../../repo"/>
+  <property name="ivy-resolve-conf" value="default,test"/>
   
   <property name="spiralcraft.javac.target" value="13"/>
   <property name="spiralcraft.javac.source" value="13"/>
