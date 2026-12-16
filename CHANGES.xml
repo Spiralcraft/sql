@@ -16,6 +16,20 @@
     <detail>
 
       <scm:Change>
+        <revision>-dev36
+        </revision>
+        
+        <notes>
+          <scm:Note>Prevent leak for discarded connections
+          </scm:Note>
+          
+          <path>source/spiralcraft/sql/pool/ConnectionPool.java
+          </path>
+        </notes>
+        
+      </scm:Change>
+
+      <scm:Change>
         <revision>-dev35
         </revision>
         
