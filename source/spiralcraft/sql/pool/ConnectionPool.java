@@ -105,13 +105,7 @@ public class ConnectionPool<T extends Connection>
 
   @Override
   public void discardResource(ConnectionPool<T>.PooledConnection resource)
-  { 
-    try
-    { resource.getConnection().close();
-    }
-    catch (SQLException x)
-    { log.log(Level.WARNING,"Error closing connection",x);
-    }
+  { resource.discard();
   }
 
   class PooledConnection
@@ -119,6 +113,10 @@ public class ConnectionPool<T extends Connection>
   {
     private boolean checkedIn=true;
     private boolean defaultAutoCommit;
+
+    // Set once the pool discards this connection (overdue, or when it
+    //   stops), so a return after it neither resets, reopens nor checks in
+    private volatile boolean discarded;
 
     public PooledConnection()
       throws SQLException
@@ -162,9 +160,33 @@ public class ConnectionPool<T extends Connection>
     { return connection;
     }
     
+    /**
+     * Close the native connection for good, when the pool discards this
+     *   one. The monitor orders this with a reopen in reset(): a reopen
+     *   before it is closed here, and none follows it.
+     */
+    void discard()
+    {
+      Connection toClose;
+      synchronized (this)
+      {
+        discarded=true;
+        toClose=connection;
+      }
+      try
+      { toClose.close();
+      }
+      catch (SQLException x)
+      { log.log(Level.WARNING,"Error closing connection",x);
+      }
+    }
+
     private void reset()
       throws SQLException
     {
+      if (discarded)
+      { return;
+      }
       try
       {
         connection.clearWarnings();
@@ -178,14 +200,20 @@ public class ConnectionPool<T extends Connection>
       }
       catch (SQLException x)
       {
-        log.log(Level.WARNING,"Discarding connection- error resetting",x);
-        try
-        { connection.close();
-        }
-        catch (SQLException y)
-        { }
+        synchronized (this)
+        {
+          if (discarded)
+          { return;
+          }
+          log.log(Level.WARNING,"Discarding connection- error resetting",x);
+          try
+          { connection.close();
+          }
+          catch (SQLException y)
+          { }
         
-        this.connection=newConnection();
+          this.connection=newConnection();
+        }
       }
     }
     
@@ -194,6 +222,14 @@ public class ConnectionPool<T extends Connection>
     { 
       if (logLevel.isFine())
       { log.fine("Connection Closed: "+toString());
+      }
+      if (discarded)
+      {
+        log.warning
+          ("Connection returned after the pool discarded it (overdue, or"
+          +" the pool stopped): "+toString()
+          );
+        return;
       }
       if (!checkedIn)
       { 
