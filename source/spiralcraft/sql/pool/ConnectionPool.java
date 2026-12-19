@@ -70,6 +70,11 @@ public class ConnectionPool<T extends Connection>
           @Override
           public void accept(PooledConnection connection) 
           { 
+            // A connection returned to a stopped pool is discarded next, so
+            //   its reset would be wasted round trips
+            if (!isStarted())
+            { return;
+            }
             try
             { connection.reset();
             }
@@ -111,7 +116,8 @@ public class ConnectionPool<T extends Connection>
   class PooledConnection
     extends ConnectionWrapper
   {
-    private boolean checkedIn=true;
+    // Set at checkout and at close, often on different threads
+    private volatile boolean checkedIn=true;
     private boolean defaultAutoCommit;
 
     // Set once the pool discards this connection (overdue, or when it

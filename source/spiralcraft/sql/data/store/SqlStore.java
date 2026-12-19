@@ -332,8 +332,9 @@ public class SqlStore
       }
       connectionPool.setDataSource(dataSource);
       connectionPool.setDialect(dialect);
-      connectionPool.start();
+      // Named before it starts, which tags its log and its keeper's thread
       connectionPool.setIdentifier(getEffectiveName());
+      connectionPool.start();
       if (onPoolStart!=null)
       { onPoolStart.get();
       }
