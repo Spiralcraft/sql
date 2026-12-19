@@ -23,8 +23,15 @@
           <scm:Note>Prevent leak for discarded connections
           </scm:Note>
           
-          <path>source/spiralcraft/sql/pool/ConnectionPool.java
+          <path>source/spiralcraft/sql
           </path>
+          
+          <resources>
+            <URI>pool/ConnectionPool.java
+            </URI>
+            <URI>data/store/SqlStore.java
+            </URI>
+          </resources>
         </notes>
         
       </scm:Change>
