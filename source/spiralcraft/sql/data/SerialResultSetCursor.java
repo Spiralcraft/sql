@@ -228,9 +228,14 @@ public class SerialResultSetCursor
     }
     
     if (connection!=null)
-    { 
+    {
+      // Forgotten at the first close: a pooled connection may be checked
+      //   out again, and a second close would return it under its next
+      //   borrower
+      Connection toClose=connection;
+      connection=null;
       try
-      { connection.close();
+      { toClose.close();
       }
       catch (SQLException x)
       { throw new DataException("Error closing connection",x);

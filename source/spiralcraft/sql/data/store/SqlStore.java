@@ -250,7 +250,9 @@ public class SqlStore
     { return connectionPool.checkout();
     }
     catch (InterruptedException x)
-    { throw new SQLException("Timed out waiting for connection pool");
+    {
+      // The pool's own reasons: a timeout, or the pool stopping
+      throw new SQLException(x.getMessage(),x);
     }
   }
     
@@ -335,19 +337,26 @@ public class SqlStore
       // Named before it starts, which tags its log and its keeper's thread
       connectionPool.setIdentifier(getEffectiveName());
       connectionPool.start();
-      if (onPoolStart!=null)
+    }
+    // Any failure after the pool started stops it before it propagates
+    try
+    {
+      if (dataSource!=null && onPoolStart!=null)
       { onPoolStart.get();
       }
-    }
-    try
-    { onAttach(); // XXX Waiting for auto-recovery implementation
+      onAttach(); // XXX Waiting for auto-recovery implementation
+      super.start();
     }
     catch (DataException x)
-    { 
+    {
       connectionPool.stop();
       throw new LifecycleException(x.toString(),x);
     }
-    super.start();
+    catch (LifecycleException|RuntimeException x)
+    {
+      connectionPool.stop();
+      throw x;
+    }
   }
 
   @Override
@@ -358,8 +367,12 @@ public class SqlStore
       ("Stopping SqlStore "+getEffectiveName()+": "
       +(this.getLocalResourceURI()!=null?this.getLocalResourceURI():"")
       );
-    super.stop();
-    connectionPool.stop();
+    try
+    { super.stop();
+    }
+    finally
+    { connectionPool.stop();
+    }
     log.info
       ("Stopped SqlStore "+getEffectiveName()+": "
       +(this.getLocalResourceURI()!=null?this.getLocalResourceURI():"")
