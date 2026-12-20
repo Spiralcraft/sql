@@ -20,6 +20,34 @@
         </revision>
         
         <notes>
+          <scm:Note>Prevent race condition edge cases and inconsistent
+            pooled connection states
+          </scm:Note>
+          
+          <path>source/spiralcraft/sql
+          </path>
+          
+          <resources>
+            <URI>pool/ConnectionPool.java
+            </URI>
+            <URI>pool/WorkTrackingPreparedStatement.java
+            </URI>
+            <URI>pool/WorkTrackingStatement.java
+            </URI>
+            <URI>data/store/SqlStore.java
+            </URI>
+            <URI>data/SerialResultCursor.java
+            </URI>
+          </resources>
+        </notes>
+        
+      </scm:Change>
+
+      <scm:Change>
+        <revision>-dev36
+        </revision>
+        
+        <notes>
           <scm:Note>Prevent leak for discarded connections
           </scm:Note>
           
